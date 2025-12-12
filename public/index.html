@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Processor</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .upload-container { border: 2px dashed #ccc; padding: 40px; text-align: center; margin-bottom: 20px; }
+        .upload-container:hover { background-color: #f9f9f9; border-color: #333; }
+        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #status { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Invoice to Spreadsheet Processor</h1>
+    <p>Upload your PDF invoices below. The system will extract the data and generate an Excel file.</p>
+    
+    <div class="upload-container">
+        <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data">
+            <input type="file" name="invoices" id="invoices" multiple accept="application/pdf" required>
+            <br><br>
+            <button type="submit">Process Invoices</button>
+        </form>
+    </div>
+
+    <div id="status"></div>
+
+    <script>
+        const form = document.getElementById('uploadForm');
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = 'Processing... Please wait.';
+            
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'invoices_processed.xlsx';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    statusDiv.textContent = 'Success! Download started.';
+                } else {
+                    const text = await response.text();
+                    statusDiv.textContent = 'Error: ' + text;
+                }
+            } catch (error) {
+                statusDiv.textContent = 'Network Error: ' + error.message;
+            }
+        };
+    </script>
+</body>
+</html>
